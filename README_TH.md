@@ -6,8 +6,8 @@
 
 ## ข้อกำหนดระบบ
 
-- Python 3 พร้อม `tkinter` (ใช้เปิดหน้าต่างเลือกโฟลเดอร์)
-- `streamlit`, `pandas`, `openpyxl`
+- Python 3.10+ (มี `tkinter` สำหรับเปิดหน้าต่างเลือกโฟลเดอร์ในเครื่อง หากไม่มีจะกรอก Path โดยตรงได้)
+- แพ็กเกจตามไฟล์ `requirements.txt` (`streamlit`, `pandas`, `openpyxl`)
 
 ## ติดตั้งและใช้งาน
 
@@ -16,7 +16,7 @@
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
-pip install streamlit pandas openpyxl
+pip install -r requirements.txt
 streamlit run run_app.py
 ```
 
@@ -27,12 +27,31 @@ streamlit run run_app.py
 - ส่งออกรายการที่พบข้อสังเกตเป็นไฟล์ `anomalies.csv` (UTF-8 with BOM)
 
 ### สแกนจับคู่ PDF (Smart PDF Match)
-- สแกนไฟล์ `.pdf` ในโฟลเดอร์ที่เลือกแบบรวมโฟลเดอร์ย่อย แล้วจับคู่กับ `หมายเลข PEA` จากชื่อไฟล์
+- สแกนไฟล์ `.pdf` ในโฟลเดอร์ที่เลือกแบบรวมโฟลเดอร์ย่อย แล้วจับคู่กับ `หมายเลข PEA` จากชื่อไฟล์แบบตรวจขอบเขตตัวเลข
 - จัดกลุ่มผลลัพธ์ตามเดือนภาษาไทย (`แยกตามชื่อโฟลเดอร์ย่อย`, `แยกตามคอลัมน์ใน Excel`, หรือ `ไม่แยก (รวมทั้งหมด)`)
 - ส่งออกตารางสรุปผลการจับคู่ทั้งหมดเป็นไฟล์ `สรุปสถานะไฟล์_PDF_ล่าสุด.csv` (UTF-8 with BOM)
+
+## ความปลอดภัยและการตั้งค่า (Security & Configuration)
+
+- **ป้องกัน CSV Formula Injection:** ค่าในเซลล์และหัวคอลัมน์ที่ขึ้นต้นด้วย `=`, `+`, `-`, `@`, `\t`, หรือ `\r` จะถูกเติม `'` นำหน้าอัตโนมัติเมื่อส่งออกเป็น CSV
+- **ตรวจสอบเส้นทางโฟลเดอร์:** ปฏิเสธ Network/UNC Path (`\\server\share`), Root Directory (`C:\`, `/`), ไม่ตาม symlink (`followlinks=False`) และจำกัดจำนวนไฟล์สแกนสูงสุด 50,000 ไฟล์
+- **จำกัดขนาดไฟล์อัปโหลด:** ตั้งไว้ที่ 50 MB ใน `.streamlit/config.toml` และตรวจซ้ำใน `load_data()`
+- **ตัวแปรสภาพแวดล้อมเพิ่มเติม (สำหรับรันบนเซิร์ฟเวอร์/ใช้งานหลายคน):**
+  - `PEA_ALLOWED_PDF_ROOT`: จำกัดให้สแกนได้เฉพาะโฟลเดอร์ภายใต้ Path ที่กำหนด
+  - `PEA_DISABLE_LOCAL_PICKER=1`: ปิดปุ่มเปิดหน้าต่าง `tkinter` (ระบบปิดให้อัตโนมัติบน Linux แบบ headless)
+
+## การทดสอบ (Testing)
+
+```bash
+pytest -q
+```
 
 ## โครงสร้างโปรเจกต์
 
 | เส้นทาง | หน้าที่ |
 |---|---|
 | `run_app.py` | ไฟล์หลักของแอปพลิเคชัน Streamlit |
+| `audit_helpers.py` | ฟังก์ชันตรวจสอบความปลอดภัย, ป้องกัน CSV Injection และจับคู่ PDF |
+| `.streamlit/config.toml` | ค่าคอนฟิกเซิร์ฟเวอร์ Streamlit (จำกัดอัปโหลด 50 MB) |
+| `requirements.txt` | รายการแพ็กเกจ Python ที่ต้องติดตั้ง |
+| `tests/test_audit_helpers.py` | Unit tests สำหรับฟังก์ชันความปลอดภัยและการจับคู่ |
