@@ -25,12 +25,12 @@ Click `🧪 โหลดข้อมูลจำลอง (Demo Mode)` in the si
 ### Data Audit
 - Checks rows where `หมายเหตุ` is non-empty while `ผมต จดหน่วย` is not `ผมต จด`, and downloads `anomalies.csv`.
 
-![Data Audit](docs/images/data_audit.png)
+![Data Audit](docs/images/data_audit_en.png)
 
 ### Smart PDF Match
 - Recursively scans a folder for `.pdf` files, matches `หมายเลข PEA` on numeric boundaries, and downloads `สรุปสถานะไฟล์_PDF_ล่าสุด.csv`.
 
-![Smart PDF Match](docs/images/pdf_match.png)
+![Smart PDF Match](docs/images/pdf_match_en.png)
 
 ## Configuration
 
