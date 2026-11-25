@@ -1,0 +1,18 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Streamlit secrets & local config
+.streamlit/secrets.toml
+
+# Local meter data & exported reports (prevent leaking sensitive data)
+*.csv
+*.xlsx
+*.xls
+*.pdf
+.env
+.env.*
