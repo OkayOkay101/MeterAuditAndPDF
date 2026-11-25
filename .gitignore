@@ -14,5 +14,7 @@ __pycache__/
 *.xlsx
 *.xls
 *.pdf
+!sample_data/
+!sample_data/**
 .env
 .env.*

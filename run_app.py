@@ -14,6 +14,8 @@ except ImportError:
     filedialog = None  # type: ignore[assignment]
     TK_AVAILABLE = False
 
+from pathlib import Path
+
 from audit_helpers import (
     DEFAULT_MAX_UPLOAD_BYTES,
     collect_pdf_files,
@@ -154,9 +156,26 @@ def load_data(uploaded_file):
 # ----------------------------------------
 if "pdf_folder_path" not in st.session_state:
     st.session_state.pdf_folder_path = ""
+if "demo_df" not in st.session_state:
+    st.session_state.demo_df = None
+
+SAMPLE_DIR = Path(__file__).resolve().parent / "sample_data"
+SAMPLE_CSV = SAMPLE_DIR / "meter_readings_sample.csv"
+SAMPLE_PDF_DIR = SAMPLE_DIR / "pdfs"
 
 with st.sidebar:
     st.markdown("### ⚙️ แผงควบคุม (Control Panel)")
+
+    if SAMPLE_CSV.is_file() and SAMPLE_PDF_DIR.is_dir():
+        if st.button("🧪 โหลดข้อมูลจำลอง (Demo Mode)", use_container_width=True):
+            demo_loaded = pd.read_csv(SAMPLE_CSV, encoding="utf-8-sig")
+            demo_loaded.columns = demo_loaded.columns.str.strip()
+            st.session_state.demo_df = demo_loaded
+            st.session_state.pdf_folder_path = str(SAMPLE_PDF_DIR)
+        if st.session_state.demo_df is not None:
+            if st.button("🧹 ล้างข้อมูลจำลอง", use_container_width=True):
+                st.session_state.demo_df = None
+                st.session_state.pdf_folder_path = ""
 
     st.markdown("#### 1. อัปโหลดข้อมูล")
     uploaded_file = st.file_uploader(
@@ -164,6 +183,8 @@ with st.sidebar:
         type=["csv", "xlsx", "xls"],
         label_visibility="collapsed",
     )
+    if uploaded_file is not None and st.session_state.demo_df is not None:
+        st.session_state.demo_df = None
 
     st.markdown("---")
     st.markdown("#### 2. เลือกโฟลเดอร์ PDF")
@@ -198,10 +219,9 @@ with st.sidebar:
     )
 
     month_col = None
-    if uploaded_file is not None and group_method == "แยกตามคอลัมน์ใน Excel":
-        temp_df = load_data(uploaded_file)
-        if temp_df is not None:
-            month_col = st.selectbox("เลือกคอลัมน์เดือน/วันที่:", temp_df.columns)
+    active_preview_df = load_data(uploaded_file) if uploaded_file is not None else st.session_state.demo_df
+    if active_preview_df is not None and group_method == "แยกตามคอลัมน์ใน Excel":
+        month_col = st.selectbox("เลือกคอลัมน์เดือน/วันที่:", active_preview_df.columns)
 
 # ----------------------------------------
 # 5. ส่วนแสดงผลหลัก (Main Dashboard)
@@ -209,10 +229,12 @@ with st.sidebar:
 st.markdown('<p class="main-header">⚡ ระบบตรวจสอบข้อมูลจดหน่วยมิเตอร์ & PDF</p>', unsafe_allow_html=True)
 st.markdown('<p class="sub-header">โปรแกรมตรวจสอบความสอดคล้องของข้อมูล และสแกนจับคู่ไฟล์อัตโนมัติ</p>', unsafe_allow_html=True)
 
-if uploaded_file is None:
-    st.info("👈 กรุณาอัปโหลดไฟล์ข้อมูล (CSV หรือ Excel) จากเมนูด้านซ้ายเพื่อเริ่มต้นใช้งาน")
+if uploaded_file is None and st.session_state.demo_df is None:
+    st.info("👈 กรุณาอัปโหลดไฟล์ข้อมูล (CSV หรือ Excel) หรือกด 'โหลดข้อมูลจำลอง (Demo Mode)' จากเมนูด้านซ้าย")
 else:
-    df = load_data(uploaded_file)
+    df = load_data(uploaded_file) if uploaded_file is not None else st.session_state.demo_df.copy()
+    if st.session_state.demo_df is not None and uploaded_file is None:
+        st.caption("🧪 กำลังใช้งานข้อมูลจำลอง (Demo Mode — ข้อมูลสมมติสำหรับทดสอบระบบ)")
     if df is None:
         st.error("❌ ไม่สามารถอ่านไฟล์ได้ โปรดตรวจสอบรูปแบบหรือขนาดไฟล์ (ไม่เกิน 50 MB)")
     else:

@@ -18,15 +18,19 @@ pip install -r requirements.txt
 streamlit run run_app.py
 ```
 
+Click `🧪 โหลดข้อมูลจำลอง (Demo Mode)` in the sidebar or upload `sample_data/meter_readings_sample.csv` with `sample_data/pdfs` to try the app with synthetic data.
+
 ## Usage
 
 ### Data Audit
-- Checks rows where `หมายเหตุ` is non-empty while `ผมต จดหน่วย` is not `ผมต จด`.
-- Downloads flagged rows as `anomalies.csv` (UTF-8 with BOM).
+- Checks rows where `หมายเหตุ` is non-empty while `ผมต จดหน่วย` is not `ผมต จด`, and downloads `anomalies.csv`.
+
+![Data Audit](docs/images/data_audit.png)
 
 ### Smart PDF Match
-- Recursively scans a chosen folder for `.pdf` files and matches `หมายเลข PEA` on numeric boundaries.
-- Groups results by Thai month and downloads the match table as `สรุปสถานะไฟล์_PDF_ล่าสุด.csv`.
+- Recursively scans a folder for `.pdf` files, matches `หมายเลข PEA` on numeric boundaries, and downloads `สรุปสถานะไฟล์_PDF_ล่าสุด.csv`.
+
+![Smart PDF Match](docs/images/pdf_match.png)
 
 ## Configuration
 
@@ -49,6 +53,6 @@ pytest -q
 | `run_app.py` | Streamlit application entry point |
 | `audit_helpers.py` | Validation, CSV sanitization, and PDF matching helpers |
 | `.streamlit/config.toml` | Streamlit server configuration (`maxUploadSize = 50`) |
-| `requirements.txt` | Python dependencies |
-| `tests/test_audit_helpers.py` | Unit tests for security and matching helpers |
+| `sample_data/` | Synthetic CSV and dummy PDFs for Demo Mode |
+| `tests/test_audit_helpers.py` | Unit tests for security, matching, and demo data |
 | `docs/security.md` | Security controls and deployment configuration |

@@ -72,3 +72,18 @@ def test_normalize_and_boundary_pdf_matching(tmp_path: Path):
     assert match_123[0] == "PEA_123_bill.pdf"
 
     assert find_matching_pdf("999", entries) is None
+
+
+def test_sample_data_demo_files_match():
+    repo_root = Path(__file__).resolve().parent.parent
+    sample_csv = repo_root / "sample_data" / "meter_readings_sample.csv"
+    sample_pdfs = repo_root / "sample_data" / "pdfs"
+    assert sample_csv.is_file()
+    assert sample_pdfs.is_dir()
+
+    df = pd.read_csv(sample_csv, encoding="utf-8-sig")
+    entries, truncated = collect_pdf_files(sample_pdfs)
+    assert not truncated
+    assert len(entries) == 3
+    assert find_matching_pdf(df.iloc[0]["หมายเลข PEA"], entries) is not None
+    assert find_matching_pdf(df.iloc[3]["หมายเลข PEA"], entries) is None
