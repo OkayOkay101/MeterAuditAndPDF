@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -14,8 +15,6 @@ except ImportError:
     filedialog = None  # type: ignore[assignment]
     TK_AVAILABLE = False
 
-from pathlib import Path
-
 from audit_helpers import (
     DEFAULT_MAX_UPLOAD_BYTES,
     collect_pdf_files,
@@ -24,6 +23,7 @@ from audit_helpers import (
     normalize_pea_id,
     validate_pdf_folder,
 )
+from ui_texts import get_text
 
 # ----------------------------------------
 # 1. การตั้งค่าหน้าเว็บ (Pro UI)
@@ -35,7 +35,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ปรับแต่ง CSS เล็กน้อยเพื่อความสวยงาม
 st.markdown(
     """
     <style>
@@ -164,22 +163,25 @@ SAMPLE_CSV = SAMPLE_DIR / "meter_readings_sample.csv"
 SAMPLE_PDF_DIR = SAMPLE_DIR / "pdfs"
 
 with st.sidebar:
-    st.markdown("### ⚙️ แผงควบคุม (Control Panel)")
+    lang_choice = st.radio("🌐 ภาษา / Language", ["ไทย", "English"], horizontal=True)
+    lang = "en" if lang_choice == "English" else "th"
+
+    st.markdown(get_text(lang, "sidebar_title"))
 
     if SAMPLE_CSV.is_file() and SAMPLE_PDF_DIR.is_dir():
-        if st.button("🧪 โหลดข้อมูลจำลอง (Demo Mode)", use_container_width=True):
+        if st.button(get_text(lang, "demo_load"), use_container_width=True):
             demo_loaded = pd.read_csv(SAMPLE_CSV, encoding="utf-8-sig")
             demo_loaded.columns = demo_loaded.columns.str.strip()
             st.session_state.demo_df = demo_loaded
             st.session_state.pdf_folder_path = str(SAMPLE_PDF_DIR)
         if st.session_state.demo_df is not None:
-            if st.button("🧹 ล้างข้อมูลจำลอง", use_container_width=True):
+            if st.button(get_text(lang, "demo_clear"), use_container_width=True):
                 st.session_state.demo_df = None
                 st.session_state.pdf_folder_path = ""
 
-    st.markdown("#### 1. อัปโหลดข้อมูล")
+    st.markdown(get_text(lang, "upload_header"))
     uploaded_file = st.file_uploader(
-        "ไฟล์ CSV หรือ Excel",
+        get_text(lang, "upload_label"),
         type=["csv", "xlsx", "xls"],
         label_visibility="collapsed",
     )
@@ -187,16 +189,16 @@ with st.sidebar:
         st.session_state.demo_df = None
 
     st.markdown("---")
-    st.markdown("#### 2. เลือกโฟลเดอร์ PDF")
+    st.markdown(get_text(lang, "folder_header"))
     if _can_use_tk_picker():
-        if st.button("📁 คลิกเบราว์โฟลเดอร์", use_container_width=True):
+        if st.button(get_text(lang, "browse_btn"), use_container_width=True):
             selected = select_folder()
             if selected:
                 st.session_state.pdf_folder_path = selected
             elif selected is None:
-                st.warning("ไม่สามารถเปิดหน้าต่างเลือกโฟลเดอร์ได้ กรุณาพิมพ์ Path โดยตรง")
+                st.warning(get_text(lang, "browse_warn"))
     folder_path = st.text_input(
-        "Path:",
+        get_text(lang, "path_label"),
         value=st.session_state.pdf_folder_path,
         placeholder="C:/Users/.../PDFs",
     )
@@ -208,50 +210,53 @@ with st.sidebar:
             st.error(f"⚠️ {folder_err}")
 
     st.markdown("---")
-    st.markdown("#### 3. ตั้งค่าการจัดกลุ่มเดือน")
-    group_method = st.selectbox(
-        "เลือกรูปแบบ:",
-        [
-            "แยกตามชื่อโฟลเดอร์ย่อย",
-            "แยกตามคอลัมน์ใน Excel",
-            "ไม่แยก (รวมทั้งหมด)",
-        ],
+    st.markdown(get_text(lang, "group_header"))
+    group_options = {
+        "folder": get_text(lang, "group_folder"),
+        "column": get_text(lang, "group_column"),
+        "none": get_text(lang, "group_none"),
+    }
+    group_key = st.selectbox(
+        get_text(lang, "group_label"),
+        list(group_options.keys()),
+        format_func=lambda k: group_options[k],
     )
 
     month_col = None
     active_preview_df = load_data(uploaded_file) if uploaded_file is not None else st.session_state.demo_df
-    if active_preview_df is not None and group_method == "แยกตามคอลัมน์ใน Excel":
-        month_col = st.selectbox("เลือกคอลัมน์เดือน/วันที่:", active_preview_df.columns)
+    if active_preview_df is not None and group_key == "column":
+        month_col = st.selectbox(get_text(lang, "month_col_label"), active_preview_df.columns)
 
 # ----------------------------------------
 # 5. ส่วนแสดงผลหลัก (Main Dashboard)
 # ----------------------------------------
-st.markdown('<p class="main-header">⚡ ระบบตรวจสอบข้อมูลจดหน่วยมิเตอร์ & PDF</p>', unsafe_allow_html=True)
-st.markdown('<p class="sub-header">โปรแกรมตรวจสอบความสอดคล้องของข้อมูล และสแกนจับคู่ไฟล์อัตโนมัติ</p>', unsafe_allow_html=True)
+st.markdown(f'<p class="main-header">{get_text(lang, "main_header")}</p>', unsafe_allow_html=True)
+st.markdown(f'<p class="sub-header">{get_text(lang, "sub_header")}</p>', unsafe_allow_html=True)
 
 if uploaded_file is None and st.session_state.demo_df is None:
-    st.info("👈 กรุณาอัปโหลดไฟล์ข้อมูล (CSV หรือ Excel) หรือกด 'โหลดข้อมูลจำลอง (Demo Mode)' จากเมนูด้านซ้าย")
+    st.info(get_text(lang, "need_upload"))
 else:
     df = load_data(uploaded_file) if uploaded_file is not None else st.session_state.demo_df.copy()
-    if st.session_state.demo_df is not None and uploaded_file is None:
-        st.caption("🧪 กำลังใช้งานข้อมูลจำลอง (Demo Mode — ข้อมูลสมมติสำหรับทดสอบระบบ)")
     if df is None:
-        st.error("❌ ไม่สามารถอ่านไฟล์ได้ โปรดตรวจสอบรูปแบบหรือขนาดไฟล์ (ไม่เกิน 50 MB)")
+        st.error(get_text(lang, "read_error"))
     else:
+        if st.session_state.demo_df is not None and uploaded_file is None:
+            st.caption(get_text(lang, "demo_caption"))
+
         col1, col2 = st.columns(2)
-        col1.metric("📄 จำนวนข้อมูลทั้งหมด", f"{len(df):,} รายการ")
+        col1.metric(get_text(lang, "metric_rows"), f"{len(df):,} {get_text(lang, 'metric_rows_unit')}")
         if folder_valid and resolved_folder is not None:
             pdf_entries, truncated = collect_pdf_files(resolved_folder)
             label_suffix = "+" if truncated else ""
-            col2.metric("📁 ไฟล์ PDF ในโฟลเดอร์ที่เลือก", f"{len(pdf_entries):,}{label_suffix} ไฟล์")
+            col2.metric(get_text(lang, "metric_pdfs"), f"{len(pdf_entries):,}{label_suffix} {get_text(lang, 'metric_pdfs_unit')}")
 
-        tab_audit, tab_pdf = st.tabs(["📊 ตรวจสอบความถูกต้อง (Data Audit)", "🔍 สแกนจับคู่ PDF (Smart Match)"])
+        tab_audit, tab_pdf = st.tabs([get_text(lang, "tab_audit"), get_text(lang, "tab_pdf")])
 
         # ==========================================
         # TAB 1: Data Audit
         # ==========================================
         with tab_audit:
-            st.markdown("#### ตรวจสอบคอลัมน์ 'หมายเหตุ' และ 'ผมต จดหน่วย'")
+            st.markdown(get_text(lang, "audit_header"))
             if "ผมต จดหน่วย" in df.columns and "หมายเหตุ" in df.columns:
                 df["หมายเหตุ_clean"] = df["หมายเหตุ"].fillna("").astype(str).str.strip()
                 df["ผมต_จดหน่วย_clean"] = df["ผมต จดหน่วย"].fillna("").astype(str).str.strip()
@@ -265,39 +270,44 @@ else:
                 anomalies_df = df[anomaly_cond]
 
                 if anomalies_df.empty:
-                    st.success("✅ สมบูรณ์แบบ! ไม่พบความผิดปกติ ข้อมูลสอดคล้องกันดีมาก")
+                    st.success(get_text(lang, "audit_ok"))
                 else:
-                    st.error(f"⚠️ พบข้อสังเกต {len(anomalies_df):,} รายการ: มีการระบุหมายเหตุอุปสรรค แต่ไม่ได้ตั้งสถานะเป็น 'ผมต จด'")
+                    msg = (
+                        f"⚠️ Found {len(anomalies_df):,} anomalies: 'หมายเหตุ' is filled while status is not 'ผมต จด'"
+                        if lang == "en"
+                        else f"⚠️ พบข้อสังเกต {len(anomalies_df):,} รายการ: มีการระบุหมายเหตุอุปสรรค แต่ไม่ได้ตั้งสถานะเป็น 'ผมต จด'"
+                    )
+                    st.error(msg)
                     show_cols = ["ลำดับ", "หมายเลข PEA", "ชื่อ-นามสกุล", "หมายเหตุ", "ผมต จดหน่วย"]
                     av_cols = [c for c in show_cols if c in anomalies_df.columns]
                     st.dataframe(anomalies_df[av_cols], use_container_width=True, hide_index=True)
                     st.download_button(
-                        "📥 ดาวน์โหลดรายการผิดปกติ (CSV)",
+                        get_text(lang, "audit_download"),
                         convert_df_to_csv(anomalies_df[av_cols]),
                         "anomalies.csv",
                         "text/csv",
                     )
             else:
-                st.warning("ไม่พบคอลัมน์ 'ผมต จดหน่วย' หรือ 'หมายเหตุ' ในไฟล์นี้ ข้ามการตรวจสอบ")
+                st.warning(get_text(lang, "audit_warn"))
 
         # ==========================================
         # TAB 2: PDF Matching
         # ==========================================
         with tab_pdf:
-            st.markdown("#### จับคู่ 'หมายเลข PEA' กับชื่อไฟล์ PDF ในโฟลเดอร์")
+            st.markdown(get_text(lang, "pdf_header"))
             if "หมายเลข PEA" not in df.columns:
-                st.error("❌ ไม่พบคอลัมน์ 'หมายเลข PEA' ในไฟล์ข้อมูล ไม่สามารถสแกนได้")
+                st.error(get_text(lang, "pdf_no_col"))
             elif not folder_valid or resolved_folder is None:
-                st.warning("👈 กรุณาเลือกโฟลเดอร์ที่เก็บไฟล์ PDF ที่ถูกต้องจากเมนูด้านซ้ายก่อนครับ")
+                st.warning(get_text(lang, "pdf_no_folder"))
             else:
-                if st.button("🚀 เริ่มต้นสแกนและจับคู่ข้อมูล", type="primary", use_container_width=True):
-                    with st.status("กำลังประมวลผลข้อมูล...", expanded=True) as status:
-                        st.write("1. กำลังกวาดสายตาหาไฟล์ PDF ในโฟลเดอร์ทั้งหมด...")
+                if st.button(get_text(lang, "scan_btn"), type="primary", use_container_width=True):
+                    with st.status(get_text(lang, "scan_running"), expanded=True) as status:
+                        st.write(get_text(lang, "scan_step1"))
                         pdf_entries, truncated = collect_pdf_files(resolved_folder)
                         if truncated:
-                            st.warning("⚠️ พบไฟล์ PDF เกินขีดจำกัดที่กำหนด ระบบจะใช้รายการที่พบชุดแรกเพื่อป้องกันการใช้ทรัพยากรเกิน")
+                            st.warning(get_text(lang, "scan_truncated"))
 
-                        st.write("2. กำลังจับคู่หมายเลข PEA และแปลงชื่อเดือน...")
+                        st.write(get_text(lang, "scan_step2"))
 
                         def check_pdf(pea):
                             if not normalize_pea_id(pea):
@@ -314,37 +324,38 @@ else:
                             "หมายเลข PEA"
                         ].apply(check_pdf)
 
-                        if group_method == "แยกตามคอลัมน์ใน Excel" and month_col:
+                        if group_key == "column" and month_col:
                             df_result["เดือน(จัดกลุ่ม)"] = df_result[month_col].apply(clean_month_name)
-                        elif group_method == "ไม่แยก (รวมทั้งหมด)":
+                        elif group_key == "none":
                             df_result["เดือน(จัดกลุ่ม)"] = "ทั้งหมด"
 
-                        status.update(label="ประมวลผลเสร็จสิ้น!", state="complete", expanded=False)
+                        status.update(label=get_text(lang, "scan_done"), state="complete", expanded=False)
 
                     found = len(df_result[df_result["สถานะ PDF"] == "✅ พบไฟล์"])
                     missing = len(df_result[df_result["สถานะ PDF"] == "❌ ไม่พบไฟล์"])
                     c1, c2, _c3 = st.columns(3)
-                    c1.metric("🟢 จับคู่สำเร็จ (พบไฟล์)", f"{found:,} รายการ")
-                    c2.metric("🔴 ขาดหาย (ไม่พบไฟล์)", f"{missing:,} รายการ")
+                    unit_rows = get_text(lang, "metric_rows_unit")
+                    c1.metric(get_text(lang, "metric_found"), f"{found:,} {unit_rows}")
+                    c2.metric(get_text(lang, "metric_missing"), f"{missing:,} {unit_rows}")
 
                     st.markdown("---")
-                    res_tab1, res_tab2 = st.tabs(["🔴 รายชื่อที่ไม่พบไฟล์ (ต้องตามงาน)", "🟢 รายการที่จับคู่สำเร็จ"])
+                    res_tab1, res_tab2 = st.tabs([get_text(lang, "res_missing_tab"), get_text(lang, "res_found_tab")])
 
                     with res_tab1:
                         missing_df = df_result[df_result["สถานะ PDF"] == "❌ ไม่พบไฟล์"]
                         if missing_df.empty:
-                            st.success("🎉 ยินดีด้วย! มีไฟล์ PDF ครบทุกรายการ")
+                            st.success(get_text(lang, "res_all_found"))
                         else:
                             cols = ["ลำดับ", "หมายเลข PEA", "ชื่อ-นามสกุล", "สถานะ PDF"]
-                            if group_method == "แยกตามคอลัมน์ใน Excel" and month_col:
+                            if group_key == "column" and month_col:
                                 cols.append(month_col)
                             av_cols = [c for c in cols if c in missing_df.columns]
 
-                            if group_method == "แยกตามคอลัมน์ใน Excel":
+                            if group_key == "column":
                                 sorted_months = sort_months_chronologically(missing_df["เดือน(จัดกลุ่ม)"].unique())
                                 for m in sorted_months:
                                     m_data = missing_df[missing_df["เดือน(จัดกลุ่ม)"] == m]
-                                    with st.expander(f"📅 เดือน: {m} (ไม่เจอไฟล์ {len(m_data)} รายการ)", expanded=True):
+                                    with st.expander(f"📅 {m} ({len(m_data)})", expanded=True):
                                         st.dataframe(m_data[av_cols], use_container_width=True, hide_index=True)
                             else:
                                 st.dataframe(missing_df[av_cols], use_container_width=True, hide_index=True)
@@ -352,22 +363,22 @@ else:
                     with res_tab2:
                         found_df = df_result[df_result["สถานะ PDF"] == "✅ พบไฟล์"]
                         if found_df.empty:
-                            st.warning("ไม่มีรายการไหนที่จับคู่ไฟล์ตรงกันเลย")
+                            st.warning(get_text(lang, "res_none_found"))
                         else:
                             cols = ["ลำดับ", "หมายเลข PEA", "ชื่อ-นามสกุล", "ชื่อไฟล์ PDF ที่พบ", "เดือน(จัดกลุ่ม)", "ชื่อโฟลเดอร์เดิม"]
                             av_cols = [c for c in cols if c in found_df.columns]
 
-                            if group_method != "ไม่แยก (รวมทั้งหมด)":
+                            if group_key != "none":
                                 sorted_months = sort_months_chronologically(found_df["เดือน(จัดกลุ่ม)"].unique())
                                 for m in sorted_months:
                                     m_data = found_df[found_df["เดือน(จัดกลุ่ม)"] == m]
-                                    with st.expander(f"📅 เดือน: {m} (พบไฟล์ {len(m_data)} รายการ)", expanded=True):
+                                    with st.expander(f"📅 {m} ({len(m_data)})", expanded=True):
                                         st.dataframe(m_data[av_cols], use_container_width=True, hide_index=True)
                             else:
                                 st.dataframe(found_df[av_cols], use_container_width=True, hide_index=True)
 
                     st.download_button(
-                        label="📥 ดาวน์โหลดสรุปผลการจับคู่ทั้งหมด (นำไปกรองใน Excel ต่อได้)",
+                        label=get_text(lang, "download_all"),
                         data=convert_df_to_csv(df_result),
                         file_name="สรุปสถานะไฟล์_PDF_ล่าสุด.csv",
                         mime="text/csv",

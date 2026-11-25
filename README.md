@@ -18,7 +18,7 @@ pip install -r requirements.txt
 streamlit run run_app.py
 ```
 
-Click `🧪 โหลดข้อมูลจำลอง (Demo Mode)` in the sidebar or upload `sample_data/meter_readings_sample.csv` with `sample_data/pdfs` to try the app with synthetic data.
+Click `🧪 โหลดข้อมูลจำลอง (Demo Mode)` in the sidebar (switch UI language between `ไทย` and `English` at the top of the sidebar) or upload `sample_data/meter_readings_sample.csv` with `sample_data/pdfs`.
 
 ## Usage
 
@@ -52,6 +52,7 @@ pytest -q
 |---|---|
 | `run_app.py` | Streamlit application entry point |
 | `audit_helpers.py` | Validation, CSV sanitization, and PDF matching helpers |
+| `ui_texts.py` | Bilingual UI strings (`th` and `en`) |
 | `.streamlit/config.toml` | Streamlit server configuration (`maxUploadSize = 50`) |
 | `sample_data/` | Synthetic CSV and dummy PDFs for Demo Mode |
 | `tests/test_audit_helpers.py` | Unit tests for security, matching, and demo data |

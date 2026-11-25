@@ -18,7 +18,7 @@ pip install -r requirements.txt
 streamlit run run_app.py
 ```
 
-กดปุ่ม `🧪 โหลดข้อมูลจำลอง (Demo Mode)` ที่แถบด้านซ้าย หรืออัปโหลด `sample_data/meter_readings_sample.csv` คู่กับโฟลเดอร์ `sample_data/pdfs` เพื่อทดลองใช้งานด้วยข้อมูลสมมติ
+กดปุ่ม `🧪 โหลดข้อมูลจำลอง (Demo Mode)` ที่แถบด้านซ้าย (สลับภาษา UI ระหว่าง `ไทย` และ `English` ได้ที่ด้านบนแถบซ้าย) หรืออัปโหลด `sample_data/meter_readings_sample.csv` คู่กับ `sample_data/pdfs` เพื่อทดลองใช้งานด้วยข้อมูลสมมติ
 
 ## การใช้งาน
 
@@ -52,6 +52,7 @@ pytest -q
 |---|---|
 | `run_app.py` | ไฟล์หลักของแอปพลิเคชัน Streamlit |
 | `audit_helpers.py` | ฟังก์ชันตรวจสอบความปลอดภัย, ล้างค่า CSV และจับคู่ PDF |
+| `ui_texts.py` | ข้อความหน้าจอ UI สองภาษา (`th` และ `en`) |
 | `.streamlit/config.toml` | ค่าคอนฟิกเซิร์ฟเวอร์ Streamlit (`maxUploadSize = 50`) |
 | `sample_data/` | ไฟล์ CSV และ PDF สมมติสำหรับ Demo Mode |
 | `tests/test_audit_helpers.py` | Unit tests สำหรับความปลอดภัย, การจับคู่ และข้อมูลจำลอง |

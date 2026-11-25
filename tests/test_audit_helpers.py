@@ -87,3 +87,10 @@ def test_sample_data_demo_files_match():
     assert len(entries) == 3
     assert find_matching_pdf(df.iloc[0]["หมายเลข PEA"], entries) is not None
     assert find_matching_pdf(df.iloc[3]["หมายเลข PEA"], entries) is None
+
+
+def test_bilingual_ui_text_keys_match():
+    from ui_texts import UI_TEXT, get_text
+
+    assert set(UI_TEXT["th"].keys()) == set(UI_TEXT["en"].keys())
+    assert get_text("en", "main_header") == "⚡ PEA Meter Audit & PDF Matcher"
